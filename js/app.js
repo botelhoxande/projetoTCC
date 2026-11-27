@@ -508,6 +508,85 @@ function toggleRecord() {
 }
 
 // ---------------------------------------------------------------------------
+// Diagnóstico: mede a entrada por 5 s e gera um relatório para colar no chat
+// ---------------------------------------------------------------------------
+async function runDiagnostics() {
+  const btn = $('#diagBtn');
+  btn.disabled = true;
+  const lines = [];
+  const add = (k, v) => lines.push(`${k}: ${v}`);
+  try {
+    add('Navegador', navigator.userAgent);
+    add('Contexto seguro', window.isSecureContext);
+    if (!engine.ctx) await startAudio();
+    const c = engine.ctx;
+    add('Taxa de amostragem', c.sampleRate + ' Hz');
+    add('Latência base', ((c.baseLatency || 0) * 1000).toFixed(1) + ' ms');
+    add('Latência de saída', ((c.outputLatency || 0) * 1000).toFixed(1) + ' ms');
+    add('Escolha de saída suportada', typeof c.setSinkId === 'function');
+
+    const devs = await navigator.mediaDevices.enumerateDevices();
+    lines.push('', 'Entradas:');
+    devs.filter((d) => d.kind === 'audioinput').forEach((d) => lines.push('  - ' + d.label));
+    lines.push('Saídas:');
+    devs.filter((d) => d.kind === 'audiooutput').forEach((d) => lines.push('  - ' + d.label));
+
+    const track = engine.stream.getAudioTracks()[0];
+    const s = track.getSettings ? track.getSettings() : {};
+    lines.push('');
+    add('Entrada em uso', track.label);
+    add('Canais', s.channelCount);
+    add('Taxa da entrada', s.sampleRate);
+    add('Latência da entrada', s.latency !== undefined ? (s.latency * 1000).toFixed(1) + ' ms' : 'n/d');
+    add('Cancelamento de eco / ruído / ganho auto', `${s.echoCancellation} / ${s.noiseSuppression} / ${s.autoGainControl}`);
+    add('Canal escolhido no app', settings.channel);
+
+    // Mede pico e RMS de cada canal enquanto a pessoa toca
+    setStatus('Diagnóstico: toque a guitarra por 5 segundos...');
+    const split = c.createChannelSplitter(2);
+    const an = [c.createAnalyser(), c.createAnalyser()];
+    engine.source.connect(split);
+    split.connect(an[0], 0);
+    split.connect(an[1], 1);
+    const buf = new Float32Array(2048);
+    const stat = [{ peak: 0, sum: 0, n: 0 }, { peak: 0, sum: 0, n: 0 }];
+    const end = performance.now() + 5000;
+    while (performance.now() < end) {
+      for (let ch = 0; ch < 2; ch++) {
+        an[ch].getFloatTimeDomainData(buf);
+        for (const x of buf) {
+          stat[ch].peak = Math.max(stat[ch].peak, Math.abs(x));
+          stat[ch].sum += x * x;
+          stat[ch].n++;
+        }
+      }
+      await new Promise((r) => setTimeout(r, 40));
+    }
+    engine.source.disconnect(split);
+    const db = (v) => (v > 0 ? (20 * Math.log10(v)).toFixed(1) + ' dBFS' : 'silêncio');
+    lines.push('');
+    ['Esquerdo (1)', 'Direito (2)'].forEach((name, ch) => {
+      add(`Canal ${name}`, `pico ${db(stat[ch].peak)}, RMS ${db(Math.sqrt(stat[ch].sum / stat[ch].n))}`);
+    });
+    add('Pedais na cadeia', engine.effects.map((f) => f.name + (f.enabled ? '' : ' (off)')).join(' > '));
+  } catch (err) {
+    add('ERRO', err.name + ': ' + err.message);
+  }
+  const report = '=== Diagnóstico Pedalboard Digital ===\n' + lines.join('\n');
+  console.log(report);
+  $('#diagText').value = report;
+  $('#diagDialog').showModal();
+  $('#diagText').select();
+  try {
+    await navigator.clipboard.writeText(report);
+    setStatus('Relatório copiado. Cole no chat com Ctrl+V.');
+  } catch (_) {
+    setStatus('Selecione o texto da janela e copie com Ctrl+C.');
+  }
+  btn.disabled = false;
+}
+
+// ---------------------------------------------------------------------------
 // Ligações da interface
 // ---------------------------------------------------------------------------
 function setStatus(msg, isError) {
@@ -573,6 +652,7 @@ function init() {
   $('#importFile').onchange = (e) => e.target.files[0] && importPresets(e.target.files[0]);
   $('#tunerBtn').onclick = () => setTuner(!tunerOn);
   $('#recBtn').onclick = () => engine.ctx && toggleRecord();
+  $('#diagBtn').onclick = runDiagnostics;
 
   // Atalhos: 1-9 liga/desliga pedais, T = afinador
   window.addEventListener('keydown', (e) => {

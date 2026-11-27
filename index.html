@@ -63,6 +63,7 @@
       <div class="group">
         <button id="tunerBtn">Afinador (T)</button>
         <button id="recBtn">Gravar</button>
+        <button id="diagBtn" title="Testa a entrada por 5 segundos e copia um relatório">Diagnóstico</button>
       </div>
     </section>
 
@@ -86,6 +87,13 @@
       Dois cliques num controle voltam ao valor padrão.
     </footer>
   </main>
+
+  <dialog id="diagDialog" class="panel">
+    <h3>Relatório de diagnóstico</h3>
+    <p>Copie tudo (Ctrl+A, Ctrl+C) e cole no chat.</p>
+    <textarea id="diagText" rows="22" readonly></textarea>
+    <form method="dialog"><button class="primary">Fechar</button></form>
+  </dialog>
 
   <script type="module" src="js/app.js"></script>
 </body>
