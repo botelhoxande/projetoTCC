@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pedalboard Digital</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Pedalboard Digital</h1>
+      <span id="status" class="status">Clique em "Ligar áudio" para começar</span>
+    </div>
+    <button id="startBtn" class="primary">Ligar áudio</button>
+  </header>
+
+  <main>
+    <section class="panel io">
+      <div class="field">
+        <label for="inputSelect">Entrada (sua Black Box via USB)</label>
+        <select id="inputSelect"><option>Ligue o áudio para listar</option></select>
+        <small id="inputName"></small>
+      </div>
+      <div class="field small">
+        <label for="channelSelect">Canal</label>
+        <select id="channelSelect">
+          <option value="L">Esquerdo (1)</option>
+          <option value="R">Direito (2)</option>
+          <option value="mix">Os dois</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="outputSelect">Saída (fone / caixa)</label>
+        <select id="outputSelect"><option>Padrão do sistema</option></select>
+        <small id="latency"></small>
+      </div>
+      <div class="field">
+        <label for="inputGain">Ganho de entrada <b id="inputGainVal"></b></label>
+        <input id="inputGain" type="range" min="-24" max="24" step="0.5">
+        <div class="meter"><div id="meterIn"></div></div>
+      </div>
+      <div class="field">
+        <label for="master">Volume master <b id="masterVal"></b></label>
+        <input id="master" type="range" min="-40" max="12" step="0.5">
+        <div class="meter"><div id="meterOut"></div><span id="clip">CLIP</span></div>
+      </div>
+    </section>
+
+    <section class="panel bar">
+      <div class="group">
+        <select id="presetSelect" aria-label="Presets"></select>
+        <button id="saveBtn">Salvar</button>
+        <button id="deleteBtn">Apagar</button>
+        <button id="exportBtn" title="Baixar seus presets num arquivo">Exportar</button>
+        <button id="importBtn" title="Carregar presets de um arquivo">Importar</button>
+        <input id="importFile" type="file" accept="application/json" hidden>
+      </div>
+      <div class="group">
+        <select id="addSelect" aria-label="Efeito para adicionar"></select>
+        <button id="addBtn" class="primary">+ Adicionar pedal</button>
+      </div>
+      <div class="group">
+        <button id="tunerBtn">Afinador (T)</button>
+        <button id="recBtn">Gravar</button>
+      </div>
+    </section>
+
+    <section id="tuner" class="panel tuner" hidden>
+      <div class="dial">
+        <div class="scale"><span>-50</span><span>0</span><span>+50</span></div>
+        <div id="needle" class="needle"></div>
+      </div>
+      <div class="note"><span id="tunerNote">--</span><sub id="tunerOct"></sub></div>
+      <div class="info"><span id="tunerFreq"></span> · <span id="tunerCents"></span></div>
+      <small>O som fica mudo enquanto o afinador está aberto.</small>
+    </section>
+
+    <p class="flow">Guitarra &rarr; Black Box &rarr; USB &rarr; <b>pedais abaixo, da esquerda para a direita</b> &rarr; fone</p>
+    <div id="board" class="board">
+      <p class="empty">Ligue o áudio para montar sua pedaleira.</p>
+    </div>
+
+    <footer class="help">
+      Atalhos: <kbd>1</kbd>–<kbd>9</kbd> liga/desliga o pedal da posição, <kbd>T</kbd> abre o afinador.
+      Dois cliques num controle voltam ao valor padrão.
+    </footer>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
